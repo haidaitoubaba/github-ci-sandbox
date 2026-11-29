@@ -1,0 +1,30 @@
+name: RC simulation (no tags or releases)
+on:
+  workflow_dispatch:
+    inputs:
+      quality-run-id:
+        required: true
+        type: string
+      quality-run-attempt:
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: rc-simulation
+  cancel-in-progress: false
+jobs:
+  validate:
+    uses: haidaitoubaba/github-ci-templates/.github/workflows/release-validation.yml@10bc5083188f610c8c99753a7e5c84a68457487a
+    with:
+      expected-sha: ${{ github.sha }}
+      quality-run-id: ${{ inputs.quality-run-id }}
+      quality-run-attempt: ${{ inputs.quality-run-attempt }}
+  package:
+    needs: validate
+    uses: haidaitoubaba/github-ci-templates/.github/workflows/portable-package.yml@10bc5083188f610c8c99753a7e5c84a68457487a
+    with:
+      expected-sha: ${{ github.sha }}
+      label: v0.0.0-rc1
+      upload-artifact: false
