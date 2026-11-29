@@ -1,0 +1,42 @@
+name: Review release evidence
+on:
+  workflow_dispatch:
+    inputs:
+      evidence-sha256:
+        description: SHA-256 of the reviewed release evidence file
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: revision-4-release-approval
+  cancel-in-progress: false
+run-name: Review release evidence ${{ inputs.evidence-sha256 }}
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require exact main and an existing reviewer gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVIDENCE: ${{ inputs.evidence-sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$EVIDENCE" =~ ^[0-9a-f]{64}$ ]]
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq '.commit.sha')" = "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/environments/release-approval" |
+            jq -e '.can_admins_bypass == false and .deployment_branch_policy.custom_branch_policies
+              and any(.protection_rules[]; .type == "required_reviewers" and (.reviewers | length == 1)
+                and .reviewers[0].type == "User")'
+          gh api "repos/$GITHUB_REPOSITORY/environments/release-approval/deployment-branch-policies" |
+            jq -e '[.branch_policies[] | {name, type}] == [{"name":"main","type":"branch"}]'
+  human-review:
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: release-approval
+    steps:
+      - run: echo "Review complete. This workflow has read-only permissions."

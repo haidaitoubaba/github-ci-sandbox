@@ -1,0 +1,56 @@
+name: RC candidate packages
+on:
+  workflow_dispatch:
+    inputs:
+      rc:
+        description: Annotated candidate tag, such as v1.2.3-rc1
+        required: true
+        type: string
+      quality-run-id:
+        required: true
+        type: string
+      quality-run-attempt:
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: revision-4-rc-candidate
+  cancel-in-progress: false
+jobs:
+  validate:
+    uses: haidaitoubaba/github-ci-templates/.github/workflows/release-validation.yml@10bc5083188f610c8c99753a7e5c84a68457487a
+    with:
+      expected-sha: ${{ github.sha }}
+      quality-run-id: ${{ inputs.quality-run-id }}
+      quality-run-attempt: ${{ inputs.quality-run-attempt }}
+  confirm-tag:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify immutable candidate
+        env:
+          RC: ${{ inputs.rc }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          [[ "$RC" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc[1-9][0-9]*$ ]]
+          test "$(git cat-file -t "refs/tags/$RC")" = tag
+          test "$(git rev-parse "refs/tags/$RC^{commit}")" = "$GITHUB_SHA"
+      - name: Require storage approval
+        env:
+          STORAGE_VERIFIED: ${{ vars.FREE_ARTIFACT_STORAGE_VERIFIED }}
+        run: test "$STORAGE_VERIFIED" = true
+  package:
+    needs: [validate, confirm-tag]
+    uses: haidaitoubaba/github-ci-templates/.github/workflows/portable-package.yml@10bc5083188f610c8c99753a7e5c84a68457487a
+    with:
+      expected-sha: ${{ github.sha }}
+      label: ${{ inputs.rc }}
+      upload-artifact: true
