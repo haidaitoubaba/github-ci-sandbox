@@ -30,6 +30,10 @@ This pilot uses the synthetic demo fixture. Its Linux build generates a portable
 1. After a real main push run passes, dispatch **RC simulation** from `main` with its
    run ID and attempt. Check the exact source commit and manifest in the logs. For a
    rejection test, give the ID of a PR run and verify that packaging is blocked.
+   Once repository-owner storage capacity and the zero-spend stop are verified,
+   enable the variable, select the optional upload and check the downloaded blob
+   against its GitHub API digest, then validate the enclosed manifest and checksums.
+   This rehearsal does not require creating any tags or releases.
 2. With the environment configured, use a synthetic 64-digit evidence hash to
    dispatch **Review release evidence**. Observe the pending gate, have the real
    designated reviewer enter the matching approval comment, and verify the run.
@@ -37,7 +41,7 @@ This pilot uses the synthetic demo fixture. Its Linux build generates a portable
    review job's final step. Keep failed, pending and accepted run URLs.
 3. Use a fresh test version, an authorized publisher, and the artifact-capacity
    gate to rehearse candidate evidence. The simulation workflow alone does not
-   generate a downloadable candidate.
+   generate promotion eligibility. A simulation archive can test transport only.
 
 ## Candidate and promotion
 

@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   validate:
-    uses: haidaitoubaba/github-ci-templates/.github/workflows/release-validation.yml@10bc5083188f610c8c99753a7e5c84a68457487a
+    uses: haidaitoubaba/github-ci-templates/.github/workflows/release-validation.yml@3bf9da13f44a5894aa139d1d91136dcb2eccd6f8
     with:
       expected-sha: ${{ github.sha }}
       quality-run-id: ${{ inputs.quality-run-id }}
@@ -49,7 +49,7 @@ jobs:
         run: test "$STORAGE_VERIFIED" = true
   package:
     needs: [validate, confirm-tag]
-    uses: haidaitoubaba/github-ci-templates/.github/workflows/portable-package.yml@10bc5083188f610c8c99753a7e5c84a68457487a
+    uses: haidaitoubaba/github-ci-templates/.github/workflows/portable-package.yml@3bf9da13f44a5894aa139d1d91136dcb2eccd6f8
     with:
       expected-sha: ${{ github.sha }}
       label: ${{ inputs.rc }}
