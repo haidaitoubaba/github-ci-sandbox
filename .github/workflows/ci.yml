@@ -11,10 +11,10 @@ concurrency:
   cancel-in-progress: true
 jobs:
   quality:
-    uses: haidaitoubaba/github-ci-templates/.github/workflows/python-quality.yml@10bc5083188f610c8c99753a7e5c84a68457487a
+    uses: haidaitoubaba/github-ci-templates/.github/workflows/python-quality.yml@3bf9da13f44a5894aa139d1d91136dcb2eccd6f8
   portable-package-test:
     needs: quality
-    uses: haidaitoubaba/github-ci-templates/.github/workflows/portable-package.yml@10bc5083188f610c8c99753a7e5c84a68457487a
+    uses: haidaitoubaba/github-ci-templates/.github/workflows/portable-package.yml@3bf9da13f44a5894aa139d1d91136dcb2eccd6f8
     with:
       expected-sha: ${{ github.sha }}
       label: v0.0.0-rc1
