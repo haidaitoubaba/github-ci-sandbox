@@ -33,6 +33,29 @@ jobs:
                 and .reviewers[0].type == "User")'
           gh api "repos/$GITHUB_REPOSITORY/environments/release-approval/deployment-branch-policies" |
             jq -e '[.branch_policies[] | {name, type}] == [{"name":"main","type":"branch"}]'
+  verify-reviewer-isolation:
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Verify the Actions token cannot approve
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/pending_deployments"
+          for attempt in {1..30}; do
+            pending="$(gh api "$endpoint")"
+            if jq -e 'any(.[]; .environment.name == "release-approval")' <<< "$pending" > /dev/null; then
+              jq -e '[.[] | select(.environment.name == "release-approval")]
+                | length == 1 and .[0].current_user_can_approve == false' <<< "$pending" > /dev/null
+              echo "GitHub reports that the Actions token cannot approve release-approval."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::No pending release-approval deployment was available for verification."
+          exit 1
   human-review:
     needs: preflight
     runs-on: ubuntu-24.04
