@@ -1,2 +1,7 @@
-# github-ci-sandbox
-Dedicated sandbox for validating reusable GitHub Actions workflows, automated testing, cross-platform builds, release candidate management, and CI/CD security controls.
+# GitHub CI sandbox — Revision 4 pilot
+
+This public repository contains synthetic fixtures only. It validates the independent GitHub CI/CD stack, pinned to the reviewed template main commit. No production repositories or GitLab services are used.
+
+CI runs on PRs and main. RC simulation is read-only, validates the exact successful main CI run and builds two portable bundles. Artifact upload is disabled until free storage and billing safety are verified. No tags, real releases or privileged writer are created.
+
+Template candidate: 10bc5083188f610c8c99753a7e5c84a68457487a

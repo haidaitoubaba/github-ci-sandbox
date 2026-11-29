@@ -1,0 +1,21 @@
+name: CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quality:
+    uses: haidaitoubaba/github-ci-templates/.github/workflows/python-quality.yml@3bf9da13f44a5894aa139d1d91136dcb2eccd6f8
+  portable-package-test:
+    needs: quality
+    uses: haidaitoubaba/github-ci-templates/.github/workflows/portable-package.yml@3bf9da13f44a5894aa139d1d91136dcb2eccd6f8
+    with:
+      expected-sha: ${{ github.sha }}
+      label: v0.0.0-rc1
+      upload-artifact: false
