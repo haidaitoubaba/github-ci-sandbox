@@ -1,46 +1,27 @@
-name: RC simulation (no tags or releases)
+name: Native RC package smoke tests
+run-name: Native smoke test for v0.0.1-rc1
 on:
   workflow_dispatch:
-    inputs:
-      quality-run-id:
-        required: true
-        type: string
-      quality-run-attempt:
-        required: true
-        type: string
-      upload-artifact:
-        description: Retain synthetic test archives when free storage is verified
-        required: false
-        type: boolean
-        default: false
 permissions:
   contents: read
   actions: read
-concurrency:
-  group: rc-simulation
-  cancel-in-progress: false
 jobs:
-  validate:
-    uses: haidaitoubaba/github-ci-templates/.github/workflows/release-validation.yml@3bf9da13f44a5894aa139d1d91136dcb2eccd6f8
-    with:
-      expected-sha: ${{ github.sha }}
-      quality-run-id: ${{ inputs.quality-run-id }}
-      quality-run-attempt: ${{ inputs.quality-run-attempt }}
-  storage:
-    needs: validate
-    if: ${{ inputs.upload-artifact }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
+  smoke:
+    name: Smoke test on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, windows-2022]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 8
     steps:
-      - name: Confirm verified free storage
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Download, verify, and run the approved RC
         env:
-          STORAGE_VERIFIED: ${{ vars.FREE_ARTIFACT_STORAGE_VERIFIED }}
-        run: test "$STORAGE_VERIFIED" = true
-  package:
-    needs: [validate, storage]
-    if: ${{ !cancelled() && needs.validate.result == 'success' && ((!inputs.upload-artifact && needs.storage.result == 'skipped') || (inputs.upload-artifact && needs.storage.result == 'success')) }}
-    uses: haidaitoubaba/github-ci-templates/.github/workflows/portable-package.yml@3bf9da13f44a5894aa139d1d91136dcb2eccd6f8
-    with:
-      expected-sha: ${{ github.sha }}
-      label: v0.0.0-rc1
-      upload-artifact: ${{ inputs.upload-artifact }}
+          ARTIFACT_TOKEN: ${{ github.token }}
+        run: python scripts/native_rc_smoke.py
